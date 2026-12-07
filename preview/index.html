@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Generator Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, product-like studio tool
+   IDEA: an artist's canvas on an easel: prompt in, picture out
+   PICTURE: the canvas itself, large, filled by the result
+   COLOUR and TYPE: white ground, ink, one violet-blue accent; Outfit + Inter
+   LAYOUT: prompt column left, canvas right; stacked on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#0f1117);--card:light-dark(#fff,#181b24);--ink:light-dark(#141826,#eceef4);--mute:light-dark(#5d6375,#9aa0b2);--line:light-dark(#e2e5ee,#2a2e3b);--acc:#4f46e5;--acc2:light-dark(#eef0ff,#23254a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,56px) max(5vw,16px)}
+h1{font:700 clamp(30px,4vw,44px)/1.05 Outfit,sans-serif;margin:0 0 8px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 28px;max-width:62ch}
+.note{background:var(--acc2);border-radius:12px;padding:12px 16px;font-size:14px;margin-bottom:28px;max-width:760px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+label{display:block;font-weight:500;margin-bottom:8px}
+textarea{width:100%;min-height:130px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;font:16px/1.5 Inter,sans-serif;resize:vertical}
+textarea:focus,button:focus-visible,select:focus{outline:3px solid var(--acc);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.chip{min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:14px Inter,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.go{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:600 17px Outfit,sans-serif;cursor:pointer}
+.go:disabled{opacity:.6;cursor:wait}
+.ideas{margin-top:18px;font-size:14px;color:var(--mute)}
+.ideas button{display:block;text-align:start;background:none;border:0;color:var(--acc);font:14px Inter,sans-serif;padding:6px 0;cursor:pointer}
+.canvas{aspect-ratio:1;border-radius:18px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;position:relative}
+.canvas img{width:100%;height:100%;object-fit:cover;display:block}
+.empty{color:var(--mute);text-align:center;padding:24px}
+.empty svg{width:72px;height:72px;opacity:.5}
+.spin{width:44px;height:44px;border:4px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:4s}}
+.status{min-height:24px;margin-top:12px;color:var(--mute);font-size:14px}
+.status.err{color:#dc2626}
+.hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;margin-top:16px}
+.hist button{padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:1;background:var(--card);cursor:pointer}
+.hist img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.canvas{order:-1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Image Generator</h1>
+  <p class="sub">Describe the image you want, pick a style, and generate.</p>
+  <div class="note"><strong>Preview mode:</strong> images here are illustrations drawn by Claude so you can try the experience. The live version you deploy uses ChatGPT's image model (gpt-image-1) for photo-quality results.</div>
+  <div class="grid">
+    <div class="panel">
+      <form id="f">
+        <label for="prompt">Your image description</label>
+        <textarea id="prompt" placeholder="e.g. A cozy coffee shop on a rainy evening, warm lights" required></textarea>
+        <div class="chips" id="styles" role="group" aria-label="Style"></div>
+        <button class="go" id="go" type="submit">Generate image</button>
+      </form>
+      <div class="status" id="status" aria-live="polite"></div>
+      <div class="ideas">Try one:
+        <button type="button" data-p="A modern car showroom at sunset with a red sports car">A modern car showroom at sunset with a red sports car</button>
+        <button type="button" data-p="A friendly pharmacist in a bright clean pharmacy">A friendly pharmacist in a bright clean pharmacy</button>
+        <button type="button" data-p="Desert dunes under a starry night sky with a crescent moon">Desert dunes under a starry night sky with a crescent moon</button>
+      </div>
+    </div>
+    <div>
+      <div class="canvas" id="canvas">
+        <div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg><p>Your image will appear here</p></div>
+      </div>
+      <div class="hist" id="hist"></div>
+    </div>
+  </div>
+</div>
+<script>
+{
+const styles=["Illustration","Flat design","Watercolor","Poster","Minimal"];
+let style=styles[0], sample=null, busy=false;
+const $=id=>document.getElementById(id);
+$("styles").innerHTML=styles.map((s,i)=>`<button type="button" class="chip" aria-pressed="${i===0}">${s}</button>`).join("");
+$("styles").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;style=b.textContent;for(const c of $("styles").children)c.setAttribute("aria-pressed",c===b)});
+document.querySelector(".ideas").addEventListener("click",e=>{const b=e.target.closest("button");if(b){$("prompt").value=b.dataset.p;$("prompt").focus()}});
+const show=url=>{const img=new Image();img.src=url;img.alt=$("prompt").value;$("canvas").replaceChildren(img)};
+const setStatus=(t,err)=>{$("status").textContent=t;$("status").className="status"+(err?" err":"")};
+claude.use("sample").then(s=>{sample=s});
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault(); if(busy)return;
+  const p=$("prompt").value.trim(); if(!p)return;
+  if(!sample){setStatus("Image generation isn't available in this view.",true);return}
+  busy=true;$("go").disabled=true;$("go").textContent="Generating…";
+  const sp=document.createElement("div");sp.className="spin";$("canvas").replaceChildren(sp);
+  setStatus("Creating your image, about 20–40 seconds.");
+  try{
+    const r=await sample(`Create a detailed, beautiful SVG image of: "${p}". Style: ${style}. Requirements: viewBox="0 0 1024 1024", width="1024" height="1024", xmlns="http://www.w3.org/2000/svg". Fill the whole canvas with a background. Use rich colours, gradients, layered shapes, lighting and depth so it looks like finished artwork. No text unless asked. No scripts, no external references. Reply with ONLY the SVG markup, starting with <svg and ending with </svg>.`,{modelTier:"default"});
+    const m=(r.text||"").match(/<svg[\s\S]*<\/svg>/i);
+    if(!m)throw new Error("The image didn't come out right. Please try again.");
+    const url=URL.createObjectURL(new Blob([m[0]],{type:"image/svg+xml"}));
+    show(url);
+    const b=document.createElement("button");b.type="button";b.title=p;
+    const t=new Image();t.src=url;t.alt=p;b.append(t);b.addEventListener("click",()=>show(url));
+    $("hist").prepend(b);
+    setStatus("Done. Earlier images are saved below; tap one to view it.");
+  }catch(err){
+    $("canvas").replaceChildren();
+    setStatus(err.code==="rate_limited"?"Too many requests. Please wait a minute and try again.":(err.code==="not_granted"?"Permission was declined, so images can't be generated.":(err.message||"Something went wrong.")),true);
+  }finally{busy=false;$("go").disabled=false;$("go").textContent="Generate image"}
+});
+}
+</script>
+</body>
+</html>
