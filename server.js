@@ -7,7 +7,7 @@ app.use(express.static("public"));
 const PORT = process.env.PORT || 3000;
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash-image";
-const RATIOS = ["1:1", "16:9", "9:16", "4:3", "3:4"];
+const RATIOS = ["1:1", "16:9", "9:16", "4:5", "4:3", "3:4"];
 
 // Generate an image with Google's Gemini API.
 async function generate(prompt, aspectRatio) {
